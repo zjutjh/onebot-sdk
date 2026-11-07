@@ -3,7 +3,7 @@
 ## 项目现状
 
 - 本仓库是面向 OneBot 11 的纯 Go 统一接入层 SDK，不是机器人框架；当前支持 NapCat 与 SnowLuma 两种后端，未知后端降级为通用 OneBot 11 模式。
-- `api/` 中的 178 个 action 绑定由 NapCat 官方 OpenAPI 4.18.33 生成。
+- `api/` 中的 204 个 action 绑定由 NapCat 官方 OpenAPI 4.18.42 生成。
 - 生成器使用 `libopenapi` 解析规范并生成模型；请求、响应和组件类型统一写入 `api/types_gen.go`。
 - HTTP transport 使用标准库 `net/http`；WebSocket transport 使用 coder/websocket；JSON 使用 Sonic 的 `ConfigStd`。
 - `dialect/` 是方言行为表（NapCat/SnowLuma/Generic），`Generic` 全 false，代表纯 OB11 核心能力、零补拉零扩展。
@@ -15,7 +15,7 @@
 ## 目标
 
 - 保持 SDK 小、稳定、可直接嵌入 Go 项目。
-- 强类型 API 与仓库内固定版本的官方 OpenAPI 保持一致。
+- 强类型 API 以仓库内固定版本官方 OpenAPI 为基线；已由实际源码证实的 schema 错误允许在生成器中定点纠正，并附回归测试。
 - 对官方 schema 无法可靠表达的字段保留 `any` 或 map，不猜测协议类型。
 - 未识别事件和新版 action 必须仍可通过 raw 入口使用。
 - 方言差异在 SDK 内归一，上游不感知后端身份。
@@ -23,7 +23,7 @@
 ## 约束
 
 - 不手改 `api/*_gen.go`；修改 `internal/gen/` 后运行 `go generate ./...`。
-- 当前规范唯一来源是 NapCatDocs 的 `src/api/4.18.33/openapi.json`，仓库副本位于 `internal/openapi/4.18.33/openapi.json`。升级时同时更新路径、生成标头和 README。
+- 当前规范唯一来源是 NapCatDocs 的 `src/api/4.18.42/openapi.json`，仓库副本位于 `internal/openapi/4.18.42/openapi.json`。升级时同时更新路径、生成标头和 README。
 - 方言表扩展规则：新增后端差异时先在 `dialect/` 加行为位，再在管线或门面统一处理；行为位必须取两端并集语义，缺席为零值。新增后端（如 Lagrange）只加方言表行，不改生成物。
 - 方言差异做双路径归一时，宁缺毋滥：补拉失败保留原始 id 并暴露错误（`FetchErr`），不伪造内容、不吞事件。
 - 优先使用标准库和现有依赖；新增依赖必须解决已验证的问题。
@@ -33,7 +33,9 @@
 - 读循环永不阻塞：它是 action(echo) 响应唯一的路由方，阻塞会让在途调用（含管线自身的补拉 API 往返）永远等不到响应。因此传输层到管线这一跳固定为非阻塞投递，队列满一律丢弃并记日志；`TakeRawEvents()` 返回的主队列由管线唯一消费。
 - 背压只在管线到用户这一跳（`deliverEvent`）：事件队列必须有界；未配置 `WithEventDeliveryTimeout` 时队列满丢弃新事件并记日志，配置正数超时后用户持续不消费以 `ErrEventBackpressure` 终止连接。方言补拉的 API 往返不计入交付超时。
 - `RawEvents()` 是旁路（transport 的 `TeeRawEvents`）：与 `Events()` 并存，每帧复制一份；首次调用才启用，须在事件到达前调用，之后不回放；旁路队列满丢弃并记日志，不影响主事件流。禁止把管线消费者切换到旁路通道。
-- 生成 API 以正确反映官方 schema 为先，不为旧生成结果保留兼容层。数值 ID（user_id/group_id/message_id/self_id/operator_id/sender_id/target_id）在生成后处理中统一改写为 `message.ID` 值类型（解码兼容字符串与数字，编码为数字），改写规则维护在 `internal/gen` 的 `idFieldJSONNames`。
+- 生成 API 不为错误旧结果保留兼容层。白名单标量数值 ID（user_id/group_id/message_id/self_id/operator_id/sender_id/target_id）及纯数字/字符串 Union 在生成前指定 `message.ID` 映射，可选字段在后处理中改为值类型并保留 omitempty；nullable ID、ID 数组和动态 map 保持规范形态。规则维护在 `internal/gen` 的 `idFieldJSONNames`。
+- 官方规范原件保持不变；GetMsgResponse.Message 在生成器中定点修正为 message.Chain。其他同名接口的双端差异由根包门面处理，不在 transport 改写协议。
+- 两端都对缺内容的顶层 forward 启用补拉，内嵌内容跳过；直接读取消息、历史或转发不自动补拉。历史门面仅提供最新一页，不提供未做实机确认的统一锚点分页。
 - message_id 只做等值比较，禁止排序、范围比较或当水位用（两端数值语义不可比：NapCat 31 位正数 vs SnowLuma 有符号 int32）。
 - 禁止照抄 SnowLuma 源码中的 schema 描述文案（源码可见非商业许可），文档自写。
 - 文档与注释使用中文，Go 标识符和实现遵循标准 Go 风格。

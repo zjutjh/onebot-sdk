@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/zjutjh/onebot-sdk/dialect"
 	"github.com/zjutjh/onebot-sdk/event"
 	"github.com/zjutjh/onebot-sdk/internal/errorsx"
 	"github.com/zjutjh/onebot-sdk/message"
@@ -20,7 +21,7 @@ const forwardFetchTimeout = 10 * time.Second
 func (c *Client) runPipeline() {
 	defer close(c.events)
 	// 管线自带 WS 连接,构造时已同步解析方言,读取只取缓存值
-	forwardFetch := c.currentDialect(context.Background()).ForwardFetch
+	d := c.currentDialect(context.Background())
 	for raw := range c.ws.TakeRawEvents() {
 		ev := event.Parse(raw)
 		if failure, ok := ev.(event.ParseFailure); ok {
@@ -28,7 +29,7 @@ func (c *Client) runPipeline() {
 				c.opts.logger.Warn("事件强类型解析失败，已保留原始事件", "error", failure.ParseError())
 			}
 		}
-		c.normalize(ev, forwardFetch)
+		c.normalize(ev, d)
 		if !c.deliverEvent(ev) {
 			return
 		}
@@ -68,22 +69,45 @@ func (c *Client) deliverEvent(ev event.Event) bool {
 	}
 }
 
-// normalize 按方言补齐事件字段缺口,forwardFetch 表示是否补拉只有 id 的合并转发段。
-func (c *Client) normalize(ev event.Event, forwardFetch bool) {
+// normalize 按方言补齐事件字段缺口。
+func (c *Client) normalize(ev event.Event, d dialect.Dialect) {
 	switch e := ev.(type) {
 	case *event.PrivateMessage:
 		// SnowLuma 收到的私聊不带 target_id,按对端补齐
 		if e.TargetID == 0 {
 			e.TargetID = e.UserID
 		}
+		if e.GroupID == 0 {
+			e.GroupID = e.Sender.GroupID
+		} else if e.Sender.GroupID == 0 {
+			e.Sender.GroupID = e.GroupID
+		}
 		c.checkMessageID(e.MessageID)
-		if forwardFetch {
+		if d.ForwardFetch {
 			c.enrichForward(e.Message)
 		}
 	case *event.GroupMessage:
 		c.checkMessageID(e.MessageID)
-		if forwardFetch {
+		if d.ForwardFetch {
 			c.enrichForward(e.Message)
+		}
+	case *event.GroupMessageReaction:
+		if d.ReactionActionInSubType && e.IsAdd == nil {
+			switch e.SubType {
+			case "add", "remove":
+				add := e.SubType == "add"
+				e.IsAdd = &add
+			}
+		}
+		if e.IsAdd != nil {
+			if *e.IsAdd {
+				e.SubType = "add"
+			} else {
+				e.SubType = "remove"
+			}
+		}
+		if d.ReactionOperatorInUserID && e.OperatorID == 0 {
+			e.OperatorID = e.UserID
 		}
 	}
 }

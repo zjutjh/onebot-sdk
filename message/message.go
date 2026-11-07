@@ -29,37 +29,65 @@ type AtData struct {
 
 // FaceData 是 QQ 表情段。
 type FaceData struct {
-	ID StrNum `json:"id"`
+	ID         StrNum `json:"id"`
+	ResultID   StrNum `json:"resultId,omitempty"`
+	ChainCount int64  `json:"chainCount,omitempty"`
 }
 
 // ReplyData 是回复段。
 type ReplyData struct {
-	ID ID `json:"id"`
+	ID      ID     `json:"id"`
+	Seq     StrNum `json:"seq,omitempty"`
+	QQ      ID     `json:"qq,omitempty"`
+	Time    StrNum `json:"time,omitempty"`
+	Message Chain  `json:"message,omitempty"`
 }
 
 // ImageData 是图片段,字段取两后端并集,缺席为零值。
 type ImageData struct {
-	File    string `json:"file"`
-	SubType StrNum `json:"sub_type,omitempty"`
-	URL     string `json:"url,omitempty"`
-	Summary string `json:"summary,omitempty"`
+	File           string `json:"file"`
+	SubType        StrNum `json:"sub_type,omitempty"`
+	URL            string `json:"url,omitempty"`
+	Summary        string `json:"summary,omitempty"`
+	FileSize       StrNum `json:"file_size,omitempty"`
+	Path           string `json:"path,omitempty"`
+	Name           string `json:"name,omitempty"`
+	Type           string `json:"type,omitempty"`
+	EmojiID        string `json:"emoji_id,omitempty"`
+	EmojiPackageID int64  `json:"emoji_package_id,omitempty"`
+	Key            string `json:"key,omitempty"`
 }
 
 // RecordData 是语音段。
 type RecordData struct {
-	File string `json:"file"`
-	URL  string `json:"url,omitempty"`
+	File     string `json:"file"`
+	URL      string `json:"url,omitempty"`
+	Path     string `json:"path,omitempty"`
+	Name     string `json:"name,omitempty"`
+	FileSize StrNum `json:"file_size,omitempty"`
 }
 
 // VideoData 是视频段。
 type VideoData struct {
-	File string `json:"file"`
-	URL  string `json:"url,omitempty"`
+	File     string `json:"file"`
+	URL      string `json:"url,omitempty"`
+	Path     string `json:"path,omitempty"`
+	Name     string `json:"name,omitempty"`
+	Thumb    string `json:"thumb,omitempty"`
+	FileSize StrNum `json:"file_size,omitempty"`
 }
 
-// FileData 是文件段(发送接口使用)。
+// FileData 是文件消息段；FileID 是收到的文件标识，File/Path/URL 是可发送来源。
 type FileData struct {
-	FileID string `json:"file_id"`
+	File     string `json:"file,omitempty"`
+	Path     string `json:"path,omitempty"`
+	URL      string `json:"url,omitempty"`
+	Name     string `json:"name,omitempty"`
+	FileID   string `json:"file_id,omitempty"`
+	FileSize StrNum `json:"file_size,omitempty"`
+	FileHash string `json:"file_hash,omitempty"`
+	ID       string `json:"id,omitempty"`
+	Size     int64  `json:"size,omitempty"`
 }
 
 // JSONData 是 JSON 消息段。
@@ -67,8 +95,7 @@ type JSONData struct {
 	Data string `json:"data"`
 }
 
-// MFaceData 是商城表情段,字段形态与 NapCat 上报一致;
-// SnowLuma 在上报前已把商城表情转换为图片段,不会出现该类型。
+// MFaceData 是商城表情发送段；两端入向也可能以携带商城标记的 image 段表达。
 type MFaceData struct {
 	EmojiPackageID int64  `json:"emoji_package_id"`
 	EmojiID        string `json:"emoji_id"`
@@ -84,16 +111,14 @@ type CardData struct {
 }
 
 // ForwardData 是合并转发段。
-// NapCat 事件内已内嵌 Content;SnowLuma 仅上报 ID,
-// 由归一化管线补拉填充 Content,补拉失败时 Content 为空且 FetchErr 可见。
+// 事件可内嵌 Content，也可仅上报 ID；归一化管线补拉缺失内容，失败由 FetchErr 表达。
 type ForwardData struct {
 	ID       string        `json:"id"`
 	Content  []ForwardNode `json:"-"`
 	FetchErr error         `json:"-"`
 }
 
-// UnmarshalJSON 接受两种上报形态:NapCat 在 id 旁内嵌 content 节点数组,
-// SnowLuma 仅有 id。FetchErr 不参与反序列化。
+// UnmarshalJSON 接受内嵌 content 节点数组和仅有 id 两种形态。
 func (d *ForwardData) UnmarshalJSON(data []byte) error {
 	var raw struct {
 		ID      string          `json:"id"`
@@ -315,9 +340,9 @@ func Forward(id string) Segment {
 	return Segment{Type: "forward", Data: ForwardData{ID: id}}
 }
 
-// File 构造文件消息段。
-func File(fileID string) Segment {
-	return Segment{Type: "file", Data: FileData{FileID: fileID}}
+// File 从路径、URL 或后端支持的文件来源构造发送段，不接受文件 ID。
+func File(source string) Segment {
+	return Segment{Type: "file", Data: FileData{File: source}}
 }
 
 // NodeCustom 构造自定义合并转发节点。

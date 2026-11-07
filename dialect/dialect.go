@@ -20,7 +20,7 @@ var ErrUnknownBackend = errors.New("未知后端")
 type Dialect struct {
 	// Name 是方言标识,用于日志和错误信息,不为空。
 	Name string
-	// ForwardFetch 表示事件内 forward 段仅有 id,需要补拉 get_forward_msg 填充内容。
+	// ForwardFetch 表示允许补拉事件中缺少内容的 forward 段。
 	ForwardFetch bool
 	// ReactionsViaGetMsg 表示消息表情回应通过 get_msg 的 emoji_likes_list 读取。
 	ReactionsViaGetMsg bool
@@ -28,21 +28,53 @@ type Dialect struct {
 	EmojiLikesAction bool
 	// FriendRemark 表示 set_friend_add_request 支持附加 remark 参数。
 	FriendRemark bool
+	// LatestHistory 表示支持读取最新一页群聊和私聊历史。
+	LatestHistory bool
+	// HistoryParseMultMsg 表示历史请求需要显式开启内嵌转发解析。
+	HistoryParseMultMsg bool
+	// MessageRead 表示支持按消息 ID 标记会话已读。
+	MessageRead bool
+	// OnlineClients 表示支持在线设备 action；结果完整性取决于后端。
+	OnlineClients bool
+	// OnlineClientsWrapped 表示设备数组位于 clients 字段中。
+	OnlineClientsWrapped bool
+	// RKeys 表示支持下载密钥列表。
+	RKeys bool
+	// NumericRKeyType 表示密钥类别为数字，创建时间字段名为 create_time。
+	NumericRKeyType bool
+	// ReactionActionInSubType 表示回应动作来自 sub_type 而非 is_add。
+	ReactionActionInSubType bool
+	// ReactionOperatorInUserID 表示回应操作者只由 user_id 表达。
+	ReactionOperatorInUserID bool
 }
 
 // 预置方言表。新增实现时在此登记,不要在调用方散落字符串判断。
 var (
-	// NapCat 内嵌 forward 内容无需补拉,表情回应挂在 get_msg,加好友支持备注。
+	// NapCat 默认不内嵌 forward，需按内容是否缺失决定补拉。
 	NapCat = Dialect{
-		Name:               "napcat",
-		ReactionsViaGetMsg: true,
-		FriendRemark:       true,
+		Name:                     "napcat",
+		ForwardFetch:             true,
+		ReactionsViaGetMsg:       true,
+		FriendRemark:             true,
+		LatestHistory:            true,
+		HistoryParseMultMsg:      true,
+		MessageRead:              true,
+		OnlineClients:            true,
+		RKeys:                    true,
+		ReactionOperatorInUserID: true,
 	}
 	// SnowLuma 事件内 forward 仅有 resId,需要补拉;表情回应有独立 action。
 	SnowLuma = Dialect{
-		Name:             "snowluma",
-		ForwardFetch:     true,
-		EmojiLikesAction: true,
+		Name:                    "snowluma",
+		ForwardFetch:            true,
+		EmojiLikesAction:        true,
+		LatestHistory:           true,
+		MessageRead:             true,
+		OnlineClients:           true,
+		OnlineClientsWrapped:    true,
+		RKeys:                   true,
+		NumericRKeyType:         true,
+		ReactionActionInSubType: true,
 	}
 	// Generic 是未识别后端的保守形态:只用 OneBot 11 核心能力。
 	Generic = Dialect{Name: "generic"}

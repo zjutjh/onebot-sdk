@@ -1,0 +1,23 @@
+{
+  "time": 1700000000,
+  "self_id": 10000,
+  "post_type": "message",
+  "message_type": "group",
+  "sub_type": "normal",
+  "message_id": 42,
+  "message_seq": 42,
+  "group_id": 30001,
+  "user_id": 20001,
+  "sender": {
+    "user_id": 20001,
+    "nickname": "样本"
+  },
+  "message": [
+    {
+      "type": "forward",
+      "data": {
+        "id": "1234567890123456"
+      }
+    }
+  ]
+}

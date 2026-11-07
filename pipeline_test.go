@@ -110,16 +110,16 @@ func TestBackendOverrideSkipsDetection(t *testing.T) {
 	}
 }
 
-// snowlumaForwardServer 模拟 SnowLuma:检测后下发仅含 id 的 forward 私聊消息,
+// forwardServer 按指定后端下发仅含 id 的 forward 私聊消息,
 // 对 get_forward_msg 按 fail 参数决定返回节点数组或错误。
-func snowlumaForwardServer(t *testing.T, fail bool) *httptest.Server {
+func forwardServer(t *testing.T, appName string, fail bool) *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		conn, err := websocket.Accept(w, r, nil)
 		if err != nil {
 			return
 		}
 		defer conn.CloseNow()
-		if err := respondDetect(context.Background(), conn, "SnowLuma"); err != nil {
+		if err := respondDetect(context.Background(), conn, appName); err != nil {
 			return
 		}
 		frame := []byte(`{"time":1,"post_type":"message","message_type":"private","self_id":10,` +
@@ -151,7 +151,7 @@ func snowlumaForwardServer(t *testing.T, fail bool) *httptest.Server {
 }
 
 func TestForwardEnrichSuccess(t *testing.T) {
-	server := snowlumaForwardServer(t, false)
+	server := forwardServer(t, "SnowLuma", false)
 	defer server.Close()
 
 	client, err := onebot.DialWebSocket(context.Background(), wsURL(server))
@@ -184,7 +184,7 @@ func TestForwardEnrichSuccess(t *testing.T) {
 }
 
 func TestForwardFetchFailureDeliversEvent(t *testing.T) {
-	server := snowlumaForwardServer(t, true)
+	server := forwardServer(t, "SnowLuma", true)
 	defer server.Close()
 
 	client, err := onebot.DialWebSocket(context.Background(), wsURL(server))
@@ -208,41 +208,46 @@ func TestForwardFetchFailureDeliversEvent(t *testing.T) {
 
 // TestInlineForwardSkipsFetch NapCat 内嵌内容不走补拉。
 func TestInlineForwardSkipsFetch(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		conn, err := websocket.Accept(w, r, nil)
-		if err != nil {
-			return
-		}
-		defer conn.CloseNow()
-		if err := respondDetect(context.Background(), conn, "NapCat.Onebot"); err != nil {
-			return
-		}
-		frame := []byte(`{"time":1,"post_type":"message","message_type":"group","self_id":10,` +
-			`"message_id":777,"group_id":30001,"user_id":20001,` +
-			`"message":[{"type":"forward","data":{"id":"napres-1","content":[` +
-			`{"user_id":20001,"sender":{"nickname":"Alice"},"time":1,"message":[{"type":"text","data":{"text":"内嵌"}}]}]}}],` +
-			`"raw_message":"","sender":{"user_id":20001,"nickname":"Alice"}}`)
-		if err := conn.Write(context.Background(), websocket.MessageText, frame); err != nil {
-			return
-		}
-		// 收到任何 action(除检测外)即说明错误地发起了补拉
-		action, _, err := readAction(context.Background(), conn)
-		if err == nil && action != "get_version_info" {
-			t.Errorf("内嵌 forward 不应补拉,却收到 action %s", action)
-		}
-		_ = conn.Close(websocket.StatusNormalClosure, "")
-	}))
-	defer server.Close()
+	for _, appName := range []string{"NapCat.Onebot", "SnowLuma"} {
+		t.Run(appName, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				conn, err := websocket.Accept(w, r, nil)
+				if err != nil {
+					return
+				}
+				defer conn.CloseNow()
+				if err := respondDetect(context.Background(), conn, appName); err != nil {
+					return
+				}
+				frame := []byte(`{"time":1,"post_type":"message","message_type":"group","self_id":10,` +
+					`"message_id":777,"group_id":30001,"user_id":20001,` +
+					`"message":[{"type":"forward","data":{"id":"napres-1","content":[` +
+					`{"user_id":20001,"sender":{"nickname":"Alice"},"time":1,"message":[{"type":"text","data":{"text":"内嵌"}}]}]}}],` +
+					`"raw_message":"","sender":{"user_id":20001,"nickname":"Alice"}}`)
+				if err := conn.Write(context.Background(), websocket.MessageText, frame); err != nil {
+					return
+				}
+				// 收到任何 action(除检测外)即说明错误地发起了补拉
+				action, _, err := readAction(context.Background(), conn)
+				if err == nil && action != "get_version_info" {
+					t.Errorf("内嵌 forward 不应补拉,却收到 action %s", action)
+				}
+				_ = conn.Close(websocket.StatusNormalClosure, "")
+			}))
+			defer server.Close()
 
-	client, err := onebot.DialWebSocket(context.Background(), wsURL(server))
-	if err != nil {
-		t.Fatal(err)
-	}
-	ev := <-client.Events()
-	msg := ev.(*event.GroupMessage)
-	fd, ok := msg.Message[0].Data.(message.ForwardData)
-	if !ok || len(fd.Content) != 1 || fd.Content[0].Message.Text() != "内嵌" {
-		t.Fatalf("内嵌 forward 解析错误: %+v", msg.Message[0].Data)
+			client, err := onebot.DialWebSocket(context.Background(), wsURL(server))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer client.Close()
+			ev := nextEvent(t, client)
+			msg := ev.(*event.GroupMessage)
+			fd, ok := msg.Message[0].Data.(message.ForwardData)
+			if !ok || len(fd.Content) != 1 || fd.Content[0].Message.Text() != "内嵌" {
+				t.Fatalf("内嵌 forward 解析错误: %+v", msg.Message[0].Data)
+			}
+		})
 	}
 }
 

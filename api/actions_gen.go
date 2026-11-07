@@ -1,4 +1,4 @@
-// 代码由 napcatgen 根据 NapCat OpenAPI 4.18.33 生成，请勿手动修改.
+// 代码由 napcatgen 根据 NapCat OpenAPI 4.18.42 生成，请勿手动修改.
 
 package api
 
@@ -48,6 +48,10 @@ const (
 	ActionCleanStreamTempFile Action = "clean_stream_temp_file"
 	// ActionClickInlineKeyboardButton 点击内联键盘按钮
 	ActionClickInlineKeyboardButton Action = "click_inline_keyboard_button"
+	// ActionCommentQzone 评论QQ空间说说
+	ActionCommentQzone Action = "comment_qzone"
+	// ActionCommentQzonePublicFeed 评论空友爱看动态
+	ActionCommentQzonePublicFeed Action = "comment_qzone_public_feed"
 	// ActionCompleteGroupTodo 完成群待办
 	ActionCompleteGroupTodo Action = "complete_group_todo"
 	// ActionCreateCollection 创建收藏
@@ -72,6 +76,10 @@ const (
 	ActionDeleteMsg Action = "delete_msg"
 	// ActionDeleteQzoneMsg 删除QQ空间说说
 	ActionDeleteQzoneMsg Action = "delete_qzone_msg"
+	// ActionDeleteQzonePublicComment 删除空友爱看评论
+	ActionDeleteQzonePublicComment Action = "delete_qzone_public_comment"
+	// ActionDeleteQzonePublicReply 删除空友爱看回复
+	ActionDeleteQzonePublicReply Action = "delete_qzone_public_reply"
 	// ActionDoGroupAlbumComment 发表群相册评论
 	ActionDoGroupAlbumComment Action = "do_group_album_comment"
 	// ActionDownloadFile 下载文件
@@ -96,6 +104,8 @@ const (
 	ActionForwardFriendSingleMsg Action = "forward_friend_single_msg"
 	// ActionForwardGroupSingleMsg 转发单条消息
 	ActionForwardGroupSingleMsg Action = "forward_group_single_msg"
+	// ActionForwardQzonePublicFeed 转发空友爱看动态
+	ActionForwardQzonePublicFeed Action = "forward_qzone_public_feed"
 	// ActionFriendPoke 发送戳一戳
 	ActionFriendPoke Action = "friend_poke"
 	// ActionGetAiCharacters 获取AI角色列表
@@ -198,6 +208,28 @@ const (
 	ActionGetProfileLike Action = "get_profile_like"
 	// ActionGetQunAlbumList 获取群相册列表
 	ActionGetQunAlbumList Action = "get_qun_album_list"
+	// ActionGetQzoneCommentList 获取QQ空间说说评论
+	ActionGetQzoneCommentList Action = "get_qzone_comment_list"
+	// ActionGetQzoneCommentReplies 获取QQ空间评论楼中楼回复
+	ActionGetQzoneCommentReplies Action = "get_qzone_comment_replies"
+	// ActionGetQzoneFeeds 获取QQ空间好友动态
+	ActionGetQzoneFeeds Action = "get_qzone_feeds"
+	// ActionGetQzoneMsgDetail 获取QQ空间说说详情
+	ActionGetQzoneMsgDetail Action = "get_qzone_msg_detail"
+	// ActionGetQzoneMsgList 获取QQ空间说说列表
+	ActionGetQzoneMsgList Action = "get_qzone_msg_list"
+	// ActionGetQzoneProfile 获取QQ空间资料
+	ActionGetQzoneProfile Action = "get_qzone_profile"
+	// ActionGetQzonePublicCapabilities 获取空友爱看接口能力
+	ActionGetQzonePublicCapabilities Action = "get_qzone_public_capabilities"
+	// ActionGetQzonePublicComments 获取空友爱看评论
+	ActionGetQzonePublicComments Action = "get_qzone_public_comments"
+	// ActionGetQzonePublicFeedDetail 获取空友爱看动态详情
+	ActionGetQzonePublicFeedDetail Action = "get_qzone_public_feed_detail"
+	// ActionGetQzonePublicFeeds 获取空友爱看动态
+	ActionGetQzonePublicFeeds Action = "get_qzone_public_feeds"
+	// ActionGetQzonePublicReplies 获取空友爱看评论回复
+	ActionGetQzonePublicReplies Action = "get_qzone_public_replies"
 	// ActionGetRecentContact 获取最近会话
 	ActionGetRecentContact Action = "get_recent_contact"
 	// ActionGetRecord 获取语音
@@ -220,6 +252,8 @@ const (
 	ActionGetVersionInfo Action = "get_version_info"
 	// ActionGroupPoke 发送戳一戳
 	ActionGroupPoke Action = "group_poke"
+	// ActionLikeQzone 点赞QQ空间说说
+	ActionLikeQzone Action = "like_qzone"
 	// ActionMarkGroupMsgAsRead 标记群聊已读
 	ActionMarkGroupMsgAsRead Action = "mark_group_msg_as_read"
 	// ActionMarkMsgAsRead 标记消息已读 (Go-CQHTTP)
@@ -242,6 +276,8 @@ const (
 	ActionRefuseOnlineFile Action = "refuse_online_file"
 	// ActionRenameGroupFile 重命名群文件
 	ActionRenameGroupFile Action = "rename_group_file"
+	// ActionReplyQzonePublicFeed 回复空友爱看评论
+	ActionReplyQzonePublicFeed Action = "reply_qzone_public_feed"
 	// ActionSendArkShare 分享用户 (Ark)
 	ActionSendArkShare Action = "send_ark_share"
 	// ActionSendFlashMsg 发送闪传消息
@@ -340,6 +376,20 @@ const (
 	ActionSetQQAvatar Action = "set_qq_avatar"
 	// ActionSetQQProfile 设置QQ资料
 	ActionSetQQProfile Action = "set_qq_profile"
+	// ActionSetQzoneBan 设置QQ空间访问限制
+	ActionSetQzoneBan Action = "set_qzone_ban"
+	// ActionSetQzoneMsgRight 修改QQ空间说说权限
+	ActionSetQzoneMsgRight Action = "set_qzone_msg_right"
+	// ActionSetQzoneProfile 修改QQ空间资料
+	ActionSetQzoneProfile Action = "set_qzone_profile"
+	// ActionSetQzonePublicCommentLike 设置空友爱看评论或回复赞
+	ActionSetQzonePublicCommentLike Action = "set_qzone_public_comment_like"
+	// ActionSetQzonePublicFollow 蹲或取消蹲空友爱看作者
+	ActionSetQzonePublicFollow Action = "set_qzone_public_follow"
+	// ActionSetQzonePublicLike 设置空友爱看普通赞
+	ActionSetQzonePublicLike Action = "set_qzone_public_like"
+	// ActionSetQzonePublicUpvote 推或取消推空友爱看动态
+	ActionSetQzonePublicUpvote Action = "set_qzone_public_upvote"
 	// ActionSetRestart 重启服务
 	ActionSetRestart Action = "set_restart"
 	// ActionSetSelfLongnick 设置个性签名
@@ -350,6 +400,8 @@ const (
 	ActionTransGroupFile Action = "trans_group_file"
 	// ActionTranslateEn2zh 英文单词翻译
 	ActionTranslateEn2zh Action = "translate_en2zh"
+	// ActionUnlikeQzone 取消QQ空间说说点赞
+	ActionUnlikeQzone Action = "unlike_qzone"
 	// ActionUploadFileStream 上传文件流
 	ActionUploadFileStream Action = "upload_file_stream"
 	// ActionUploadGroupFile 上传群文件

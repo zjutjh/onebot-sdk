@@ -1,4 +1,4 @@
-//go:generate go run ../cmd/napcatgen -spec ../internal/openapi/4.18.33/openapi.json -out .
+//go:generate go run ../cmd/napcatgen -spec ../internal/openapi/4.18.42/openapi.json -out .
 
 // Package api 提供生成 API 方法共享的运行时类型。
 package api

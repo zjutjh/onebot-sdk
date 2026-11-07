@@ -10,15 +10,23 @@ import (
 // 两后端的 get_forward_msg 均返回消息形态对象(user_id/sender.nickname/time/message),
 // 部分实现把消息体放在 content 字段,此处一并兼容。
 type ForwardNode struct {
-	UserID   ID
-	Nickname string
-	Time     int64
-	Message  Chain
+	UserID     ID
+	Nickname   string
+	Time       int64
+	Message    Chain
+	MessageID  ID
+	MessageSeq StrNum
+	RealID     ID
+	GroupID    ID
 }
 
 type wireForwardNode struct {
-	UserID ID `json:"user_id"`
-	Sender struct {
+	UserID     ID     `json:"user_id"`
+	MessageID  ID     `json:"message_id,omitempty"`
+	MessageSeq StrNum `json:"message_seq,omitempty"`
+	RealID     ID     `json:"real_id,omitempty"`
+	GroupID    ID     `json:"group_id,omitempty"`
+	Sender     struct {
 		Nickname string `json:"nickname"`
 	} `json:"sender"`
 	Time    int64           `json:"time"`
@@ -35,6 +43,10 @@ func (n *ForwardNode) UnmarshalJSON(data []byte) error {
 	n.UserID = raw.UserID
 	n.Nickname = raw.Sender.Nickname
 	n.Time = raw.Time
+	n.MessageID = raw.MessageID
+	n.MessageSeq = raw.MessageSeq
+	n.RealID = raw.RealID
+	n.GroupID = raw.GroupID
 
 	payload := raw.Message
 	if json.IsNull(payload) {
@@ -58,6 +70,10 @@ func (n ForwardNode) MarshalJSON() ([]byte, error) {
 	raw.UserID = n.UserID
 	raw.Sender.Nickname = n.Nickname
 	raw.Time = n.Time
+	raw.MessageID = n.MessageID
+	raw.MessageSeq = n.MessageSeq
+	raw.RealID = n.RealID
+	raw.GroupID = n.GroupID
 	payload, err := json.Marshal(n.Message)
 	if err != nil {
 		return nil, fmt.Errorf("编码转发节点消息体失败: %w", err)

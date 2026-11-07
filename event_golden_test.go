@@ -1,6 +1,7 @@
 package onebot_test
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -151,5 +152,99 @@ func TestSnowlumaGroupUploadGolden(t *testing.T) {
 	upload := wantEvent[*event.GroupUpload](t, loadFixture(t, "snowluma", "group_upload.json"))
 	if upload.GroupID.Int64() != 30002 || upload.File.ID != "file-1" || upload.File.Name != "合并转发.json" || upload.File.Size != 1234 || upload.File.BusID != 102 {
 		t.Fatalf("群文件上传字段错误: %+v", upload.File)
+	}
+}
+
+func compatibilityEvents(t *testing.T, backend string) []json.RawMessage {
+	t.Helper()
+	var events []json.RawMessage
+	if err := json.Unmarshal(loadFixture(t, backend, "compatibility_events.json"), &events); err != nil {
+		t.Fatal(err)
+	}
+	return events
+}
+
+func TestLatestBackendFieldsGolden(t *testing.T) {
+	for _, backend := range []string{"napcat", "snowluma"} {
+		t.Run(backend, func(t *testing.T) {
+			raw := compatibilityEvents(t, backend)
+			private := wantEvent[*event.PrivateMessage](t, raw[0])
+			if private.RealID == 0 || private.MessageFormat != "array" || private.Sender.Card != "名片" || private.Sender.Area != "地区" || private.Sender.Level != "7" || private.Sender.Title != "头衔" {
+				t.Fatalf("私聊扩展字段丢失: %+v", private)
+			}
+			if backend == "napcat" && (private.GroupID != 30001 || private.TempSource == nil || *private.TempSource != 0 || private.RealSeq != "12" || private.MessageSentType != "self" || private.AutoReply != nil) {
+				t.Fatalf("NapCat 临时私聊字段丢失: %+v", private)
+			}
+			if backend == "snowluma" && (private.AutoReply == nil || !*private.AutoReply || private.TargetID != 0 || private.PostType() != "message" || private.Sender.GroupID != 30001) {
+				t.Fatalf("SnowLuma 私聊字段丢失: %+v", private)
+			}
+			group := wantEvent[*event.GroupMessage](t, raw[1])
+			if group.PostType() != "message_sent" || group.RealID == 0 || group.Sender.Level != "7" || group.Sender.Title != "头衔" || group.MessageFormat != "array" {
+				t.Fatalf("群消息字段丢失: %+v", group)
+			}
+			image := group.Message[0].Data.(message.ImageData)
+			file := group.Message[1].Data.(message.FileData)
+			if image.FileSize != "123" || image.EmojiID != "abcd" || image.EmojiPackageID != 3 || image.Key != "fixture" || file.FileSize != "123" || file.File != "document.txt" || file.URL != "https://example.com/file" {
+				t.Fatal("媒体字段丢失")
+			}
+			for _, index := range []int{2, 3} {
+				reaction := wantEvent[*event.GroupMessageReaction](t, raw[index])
+				if len(reaction.Likes) != 1 || reaction.Likes[0].EmojiID != "76" || reaction.Likes[0].Count != 1 {
+					t.Fatal("回应字段丢失")
+				}
+				if backend == "napcat" && (reaction.IsAdd == nil || *reaction.IsAdd != (index == 2) || reaction.SubType != "") {
+					t.Fatal("解析入口不应改写 NapCat 动作")
+				}
+				if backend == "snowluma" && (reaction.IsAdd != nil || reaction.MessageSeq != "13") {
+					t.Fatal("解析入口不应补造 SnowLuma is_add")
+				}
+			}
+			input := wantEvent[*event.InputStatus](t, raw[4])
+			if input.EventType != 1 || input.StatusText != "输入中" || input.UserID != 20001 {
+				t.Fatal("输入状态丢失")
+			}
+			join := wantEvent[*event.GroupIncrease](t, raw[5])
+			essence := wantEvent[*event.Essence](t, raw[6])
+			if backend == "snowluma" && (join.InvitorID != 20003 || join.InvitorStatus != "known" || essence.Random != 99) {
+				t.Fatal("邀请人或精华随机数丢失")
+			}
+			sent := wantEvent[*event.PrivateMessage](t, raw[7])
+			if sent.PostType() != "message_sent" || sent.UserID != 10000 || sent.TargetID != 20001 {
+				t.Fatal("自发私聊目标丢失")
+			}
+		})
+	}
+}
+
+func TestOptionalAutoReplyAndNoticeFailure(t *testing.T) {
+	for _, value := range []string{"", `,"auto_reply":true`, `,"auto_reply":false`} {
+		raw := []byte(`{"post_type":"message","message_type":"private","message":[]` + value + `}`)
+		msg := wantEvent[*event.PrivateMessage](t, raw)
+		if (msg.AutoReply == nil) != (value == "") {
+			t.Fatal("auto_reply 缺席语义丢失")
+		}
+		if msg.AutoReply != nil && *msg.AutoReply != (value == `,"auto_reply":true`) {
+			t.Fatal("auto_reply 值错误")
+		}
+		encoded, err := json.Marshal(msg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var again event.PrivateMessage
+		if err := json.Unmarshal(encoded, &again); err != nil || (again.AutoReply == nil) != (msg.AutoReply == nil) {
+			t.Fatal("auto_reply 往返错误")
+		}
+		if again.AutoReply != nil && *again.AutoReply != *msg.AutoReply {
+			t.Fatal("auto_reply 往返值被改写")
+		}
+	}
+	for _, raw := range []string{
+		`{"post_type":"notice","notice_type":"group_msg_emoji_like","likes":"bad"}`,
+		`{"post_type":"notice","notice_type":"notify","sub_type":"input_status","event_type":{}}`,
+	} {
+		failure, ok := event.Parse([]byte(raw)).(event.ParseFailure)
+		if !ok || failure.ParseError() == nil || string(failure.Raw()) != raw {
+			t.Fatal("错误通知没有保留为 RawEvent")
+		}
 	}
 }

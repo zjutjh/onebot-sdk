@@ -1,4 +1,4 @@
-// 代码由 napcatgen 根据 NapCat OpenAPI 4.18.33 生成，请勿手动修改.
+// 代码由 napcatgen 根据 NapCat OpenAPI 4.18.42 生成，请勿手动修改.
 
 package api
 
@@ -193,6 +193,24 @@ func (c *Client) ClickInlineKeyboardButton(ctx context.Context, req ClickInlineK
 	return &out, nil
 }
 
+// CommentQzone 评论QQ空间说说
+func (c *Client) CommentQzone(ctx context.Context, req CommentQzoneRequest) (*CommentQzoneResponseUnion, error) {
+	var out CommentQzoneResponseUnion
+	if err := c.caller.Call(ctx, string(ActionCommentQzone), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// CommentQzonePublicFeed 评论空友爱看动态
+func (c *Client) CommentQzonePublicFeed(ctx context.Context, req CommentQzonePublicFeedRequest) (*CommentQzonePublicFeedResponse, error) {
+	var out CommentQzonePublicFeedResponse
+	if err := c.caller.Call(ctx, string(ActionCommentQzonePublicFeed), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // CompleteGroupTodo 完成群待办
 func (c *Client) CompleteGroupTodo(ctx context.Context, req CompleteGroupTodoRequest) (*CompleteGroupTodoResponse, error) {
 	var out CompleteGroupTodoResponse
@@ -301,6 +319,24 @@ func (c *Client) DeleteQzoneMsg(ctx context.Context, req DeleteQzoneMsgRequest) 
 	return &out, nil
 }
 
+// DeleteQzonePublicComment 删除空友爱看评论
+func (c *Client) DeleteQzonePublicComment(ctx context.Context, req DeleteQzonePublicCommentRequest) (*DeleteQzonePublicCommentResponse, error) {
+	var out DeleteQzonePublicCommentResponse
+	if err := c.caller.Call(ctx, string(ActionDeleteQzonePublicComment), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// DeleteQzonePublicReply 删除空友爱看回复
+func (c *Client) DeleteQzonePublicReply(ctx context.Context, req DeleteQzonePublicReplyRequest) (*DeleteQzonePublicReplyResponse, error) {
+	var out DeleteQzonePublicReplyResponse
+	if err := c.caller.Call(ctx, string(ActionDeleteQzonePublicReply), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // DoGroupAlbumComment 发表群相册评论
 func (c *Client) DoGroupAlbumComment(ctx context.Context, req DoGroupAlbumCommentRequest) (*DoGroupAlbumCommentResponse, error) {
 	var out DoGroupAlbumCommentResponse
@@ -404,6 +440,15 @@ func (c *Client) ForwardFriendSingleMsg(ctx context.Context, req ForwardFriendSi
 func (c *Client) ForwardGroupSingleMsg(ctx context.Context, req ForwardGroupSingleMsgRequest) (*ForwardGroupSingleMsgResponse, error) {
 	var out ForwardGroupSingleMsgResponse
 	if err := c.caller.Call(ctx, string(ActionForwardGroupSingleMsg), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ForwardQzonePublicFeed 转发空友爱看动态
+func (c *Client) ForwardQzonePublicFeed(ctx context.Context, req ForwardQzonePublicFeedRequest) (*ForwardQzonePublicFeedResponse, error) {
+	var out ForwardQzonePublicFeedResponse
+	if err := c.caller.Call(ctx, string(ActionForwardQzonePublicFeed), req, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -868,6 +913,105 @@ func (c *Client) GetQunAlbumList(ctx context.Context, req GetQunAlbumListRequest
 	return &out, nil
 }
 
+// GetQzoneCommentList 获取QQ空间说说评论
+func (c *Client) GetQzoneCommentList(ctx context.Context, req GetQzoneCommentListRequest) (*GetQzoneCommentListResponse, error) {
+	var out GetQzoneCommentListResponse
+	if err := c.caller.Call(ctx, string(ActionGetQzoneCommentList), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// GetQzoneCommentReplies 获取QQ空间评论楼中楼回复
+func (c *Client) GetQzoneCommentReplies(ctx context.Context, req GetQzoneCommentRepliesRequest) (*GetQzoneCommentRepliesResponse, error) {
+	var out GetQzoneCommentRepliesResponse
+	if err := c.caller.Call(ctx, string(ActionGetQzoneCommentReplies), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// GetQzoneFeeds 获取QQ空间好友动态
+func (c *Client) GetQzoneFeeds(ctx context.Context, req GetQzoneFeedsRequest) (*GetQzoneFeedsResponseUnion, error) {
+	var out GetQzoneFeedsResponseUnion
+	if err := c.caller.Call(ctx, string(ActionGetQzoneFeeds), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// GetQzoneMsgDetail 获取QQ空间说说详情
+func (c *Client) GetQzoneMsgDetail(ctx context.Context, req GetQzoneMsgDetailRequest) (*GetQzoneMsgDetailResponseUnion, error) {
+	var out GetQzoneMsgDetailResponseUnion
+	if err := c.caller.Call(ctx, string(ActionGetQzoneMsgDetail), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// GetQzoneMsgList 获取QQ空间说说列表
+func (c *Client) GetQzoneMsgList(ctx context.Context, req GetQzoneMsgListRequest) (*GetQzoneMsgListResponseUnion, error) {
+	var out GetQzoneMsgListResponseUnion
+	if err := c.caller.Call(ctx, string(ActionGetQzoneMsgList), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// GetQzoneProfile 获取QQ空间资料
+func (c *Client) GetQzoneProfile(ctx context.Context, req GetQzoneProfileRequest) (*GetQzoneProfileResponse, error) {
+	var out GetQzoneProfileResponse
+	if err := c.caller.Call(ctx, string(ActionGetQzoneProfile), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// GetQzonePublicCapabilities 获取空友爱看接口能力
+func (c *Client) GetQzonePublicCapabilities(ctx context.Context, req GetQzonePublicCapabilitiesRequest) (*GetQzonePublicCapabilitiesResponse, error) {
+	var out GetQzonePublicCapabilitiesResponse
+	if err := c.caller.Call(ctx, string(ActionGetQzonePublicCapabilities), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// GetQzonePublicComments 获取空友爱看评论
+func (c *Client) GetQzonePublicComments(ctx context.Context, req GetQzonePublicCommentsRequest) (*GetQzonePublicCommentsResponse, error) {
+	var out GetQzonePublicCommentsResponse
+	if err := c.caller.Call(ctx, string(ActionGetQzonePublicComments), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// GetQzonePublicFeedDetail 获取空友爱看动态详情
+func (c *Client) GetQzonePublicFeedDetail(ctx context.Context, req GetQzonePublicFeedDetailRequest) (*GetQzonePublicFeedDetailResponse, error) {
+	var out GetQzonePublicFeedDetailResponse
+	if err := c.caller.Call(ctx, string(ActionGetQzonePublicFeedDetail), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// GetQzonePublicFeeds 获取空友爱看动态
+func (c *Client) GetQzonePublicFeeds(ctx context.Context, req GetQzonePublicFeedsRequest) (*GetQzonePublicFeedsResponse, error) {
+	var out GetQzonePublicFeedsResponse
+	if err := c.caller.Call(ctx, string(ActionGetQzonePublicFeeds), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// GetQzonePublicReplies 获取空友爱看评论回复
+func (c *Client) GetQzonePublicReplies(ctx context.Context, req GetQzonePublicRepliesRequest) (*GetQzonePublicRepliesResponse, error) {
+	var out GetQzonePublicRepliesResponse
+	if err := c.caller.Call(ctx, string(ActionGetQzonePublicReplies), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // GetRecentContact 获取最近会话
 func (c *Client) GetRecentContact(ctx context.Context, req GetRecentContactRequest) (*GetRecentContactResponse, error) {
 	var out GetRecentContactResponse
@@ -967,6 +1111,15 @@ func (c *Client) GroupPoke(ctx context.Context, req GroupPokeRequest) (*GroupPok
 	return &out, nil
 }
 
+// LikeQzone 点赞QQ空间说说
+func (c *Client) LikeQzone(ctx context.Context, req LikeQzoneRequest) (*LikeQzoneResponse, error) {
+	var out LikeQzoneResponse
+	if err := c.caller.Call(ctx, string(ActionLikeQzone), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // MarkGroupMsgAsRead 标记群聊已读
 func (c *Client) MarkGroupMsgAsRead(ctx context.Context, req MarkGroupMsgAsReadRequest) (*MarkGroupMsgAsReadResponse, error) {
 	var out MarkGroupMsgAsReadResponse
@@ -1061,6 +1214,15 @@ func (c *Client) RefuseOnlineFile(ctx context.Context, req RefuseOnlineFileReque
 func (c *Client) RenameGroupFile(ctx context.Context, req RenameGroupFileRequest) (*RenameGroupFileResponse, error) {
 	var out RenameGroupFileResponse
 	if err := c.caller.Call(ctx, string(ActionRenameGroupFile), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ReplyQzonePublicFeed 回复空友爱看评论
+func (c *Client) ReplyQzonePublicFeed(ctx context.Context, req ReplyQzonePublicFeedRequest) (*ReplyQzonePublicFeedResponse, error) {
+	var out ReplyQzonePublicFeedResponse
+	if err := c.caller.Call(ctx, string(ActionReplyQzonePublicFeed), req, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -1507,6 +1669,69 @@ func (c *Client) SetQQProfile(ctx context.Context, req SetQQProfileRequest) (*Se
 	return &out, nil
 }
 
+// SetQzoneBan 设置QQ空间访问限制
+func (c *Client) SetQzoneBan(ctx context.Context, req SetQzoneBanRequest) (*SetQzoneBanResponse, error) {
+	var out SetQzoneBanResponse
+	if err := c.caller.Call(ctx, string(ActionSetQzoneBan), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// SetQzoneMsgRight 修改QQ空间说说权限
+func (c *Client) SetQzoneMsgRight(ctx context.Context, req SetQzoneMsgRightRequest) (*SetQzoneMsgRightResponse, error) {
+	var out SetQzoneMsgRightResponse
+	if err := c.caller.Call(ctx, string(ActionSetQzoneMsgRight), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// SetQzoneProfile 修改QQ空间资料
+func (c *Client) SetQzoneProfile(ctx context.Context, req SetQzoneProfileRequest) (*SetQzoneProfileResponse, error) {
+	var out SetQzoneProfileResponse
+	if err := c.caller.Call(ctx, string(ActionSetQzoneProfile), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// SetQzonePublicCommentLike 设置空友爱看评论或回复赞
+func (c *Client) SetQzonePublicCommentLike(ctx context.Context, req SetQzonePublicCommentLikeRequest) (*SetQzonePublicCommentLikeResponse, error) {
+	var out SetQzonePublicCommentLikeResponse
+	if err := c.caller.Call(ctx, string(ActionSetQzonePublicCommentLike), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// SetQzonePublicFollow 蹲或取消蹲空友爱看作者
+func (c *Client) SetQzonePublicFollow(ctx context.Context, req SetQzonePublicFollowRequest) (*SetQzonePublicFollowResponse, error) {
+	var out SetQzonePublicFollowResponse
+	if err := c.caller.Call(ctx, string(ActionSetQzonePublicFollow), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// SetQzonePublicLike 设置空友爱看普通赞
+func (c *Client) SetQzonePublicLike(ctx context.Context, req SetQzonePublicLikeRequest) (*SetQzonePublicLikeResponse, error) {
+	var out SetQzonePublicLikeResponse
+	if err := c.caller.Call(ctx, string(ActionSetQzonePublicLike), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// SetQzonePublicUpvote 推或取消推空友爱看动态
+func (c *Client) SetQzonePublicUpvote(ctx context.Context, req SetQzonePublicUpvoteRequest) (*SetQzonePublicUpvoteResponse, error) {
+	var out SetQzonePublicUpvoteResponse
+	if err := c.caller.Call(ctx, string(ActionSetQzonePublicUpvote), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // SetRestart 重启服务
 func (c *Client) SetRestart(ctx context.Context, req SetRestartRequest) (*SetRestartResponse, error) {
 	var out SetRestartResponse
@@ -1547,6 +1772,15 @@ func (c *Client) TransGroupFile(ctx context.Context, req TransGroupFileRequest) 
 func (c *Client) TranslateEn2zh(ctx context.Context, req TranslateEn2zhRequest) (*TranslateEn2zhResponse, error) {
 	var out TranslateEn2zhResponse
 	if err := c.caller.Call(ctx, string(ActionTranslateEn2zh), req, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// UnlikeQzone 取消QQ空间说说点赞
+func (c *Client) UnlikeQzone(ctx context.Context, req UnlikeQzoneRequest) (*UnlikeQzoneResponse, error) {
+	var out UnlikeQzoneResponse
+	if err := c.caller.Call(ctx, string(ActionUnlikeQzone), req, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

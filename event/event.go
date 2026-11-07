@@ -59,6 +59,10 @@ type PrivateSender struct {
 	GroupID  ID     `json:"group_id,omitempty"`
 	Sex      string `json:"sex,omitempty"`
 	Age      int    `json:"age,omitempty"`
+	Card     string `json:"card,omitempty"`
+	Area     string `json:"area,omitempty"`
+	Level    string `json:"level,omitempty"`
+	Title    string `json:"title,omitempty"`
 }
 
 // GroupSender 表示群聊发送者信息。
@@ -67,6 +71,9 @@ type GroupSender struct {
 	Nickname string `json:"nickname"`
 	Card     string `json:"card,omitempty"`
 	Role     string `json:"role,omitempty"`
+	Area     string `json:"area,omitempty"`
+	Level    string `json:"level,omitempty"`
+	Title    string `json:"title,omitempty"`
 	Sex      string `json:"sex,omitempty"`
 	Age      int    `json:"age,omitempty"`
 }
@@ -76,32 +83,44 @@ type GroupSender struct {
 // user_id 相等),SnowLuma 只在自发时上报,缺失时归一化管线按 user_id 补齐。
 type PrivateMessage struct {
 	Base
-	MessageType string        `json:"message_type"`
-	SubType     string        `json:"sub_type"`
-	MessageID   ID            `json:"message_id"`
-	MessageSeq  int64         `json:"message_seq"`
-	UserID      ID            `json:"user_id"`
-	TargetID    ID            `json:"target_id,omitempty"`
-	Message     message.Chain `json:"message"`
-	RawMessage  string        `json:"raw_message"`
-	Font        int           `json:"font"`
-	Sender      PrivateSender `json:"sender"`
+	MessageType     string         `json:"message_type"`
+	SubType         string         `json:"sub_type"`
+	MessageID       ID             `json:"message_id"`
+	MessageSeq      int64          `json:"message_seq"`
+	UserID          ID             `json:"user_id"`
+	TargetID        ID             `json:"target_id,omitempty"`
+	Message         message.Chain  `json:"message"`
+	RawMessage      string         `json:"raw_message"`
+	Font            int            `json:"font"`
+	Sender          PrivateSender  `json:"sender"`
+	RealID          ID             `json:"real_id,omitempty"`
+	RealSeq         message.StrNum `json:"real_seq,omitempty"`
+	MessageFormat   string         `json:"message_format,omitempty"`
+	MessageSentType string         `json:"message_sent_type,omitempty"`
+	GroupID         ID             `json:"group_id,omitempty"`
+	TempSource      *int           `json:"temp_source,omitempty"`
+	AutoReply       *bool          `json:"auto_reply,omitempty"`
 }
 
 // GroupMessage 表示群消息事件,post_type 为 message 或 message_sent(自发)。
 type GroupMessage struct {
 	Base
-	MessageType string        `json:"message_type"`
-	SubType     string        `json:"sub_type"`
-	MessageID   ID            `json:"message_id"`
-	MessageSeq  int64         `json:"message_seq"`
-	GroupID     ID            `json:"group_id"`
-	GroupName   string        `json:"group_name,omitempty"`
-	UserID      ID            `json:"user_id"`
-	Message     message.Chain `json:"message"`
-	RawMessage  string        `json:"raw_message"`
-	Font        int           `json:"font"`
-	Sender      GroupSender   `json:"sender"`
+	MessageType     string         `json:"message_type"`
+	SubType         string         `json:"sub_type"`
+	MessageID       ID             `json:"message_id"`
+	MessageSeq      int64          `json:"message_seq"`
+	GroupID         ID             `json:"group_id"`
+	GroupName       string         `json:"group_name,omitempty"`
+	UserID          ID             `json:"user_id"`
+	Message         message.Chain  `json:"message"`
+	RawMessage      string         `json:"raw_message"`
+	Font            int            `json:"font"`
+	Sender          GroupSender    `json:"sender"`
+	RealID          ID             `json:"real_id,omitempty"`
+	RealSeq         message.StrNum `json:"real_seq,omitempty"`
+	MessageFormat   string         `json:"message_format,omitempty"`
+	MessageSentType string         `json:"message_sent_type,omitempty"`
+	TargetID        ID             `json:"target_id,omitempty"`
 }
 
 // FriendRecall 表示好友消息撤回。
@@ -123,10 +142,12 @@ type GroupRecall struct {
 // GroupIncrease 表示群成员入群,SubType 为 approve 或 invite。
 type GroupIncrease struct {
 	Base
-	SubType    string `json:"sub_type"`
-	GroupID    ID     `json:"group_id"`
-	OperatorID ID     `json:"operator_id"`
-	UserID     ID     `json:"user_id"`
+	SubType       string `json:"sub_type"`
+	GroupID       ID     `json:"group_id"`
+	OperatorID    ID     `json:"operator_id"`
+	UserID        ID     `json:"user_id"`
+	InvitorID     ID     `json:"invitor_id,omitempty"`
+	InvitorStatus string `json:"invitor_status,omitempty"`
 }
 
 // GroupDecrease 表示群成员退群,SubType 为 leave、kick、kick_me 或 disband。
@@ -188,6 +209,35 @@ type Essence struct {
 	OperatorID ID     `json:"operator_id"`
 	MessageID  ID     `json:"message_id"`
 	MessageSeq int64  `json:"message_seq,omitempty"`
+	Random     int64  `json:"random,omitempty"`
+}
+
+// EmojiReaction 是单种表情的回应数量，读取门面和通知共用此结构。
+type EmojiReaction struct {
+	EmojiID string `json:"emoji_id"`
+	Count   int64  `json:"count"`
+}
+
+// GroupMessageReaction 是群消息表情回应，原始动作字段由管线归一。
+type GroupMessageReaction struct {
+	Base
+	GroupID    ID              `json:"group_id"`
+	UserID     ID              `json:"user_id"`
+	OperatorID ID              `json:"operator_id,omitempty"`
+	MessageID  ID              `json:"message_id"`
+	MessageSeq message.StrNum  `json:"message_seq,omitempty"`
+	Likes      []EmojiReaction `json:"likes"`
+	SubType    string          `json:"sub_type,omitempty"`
+	IsAdd      *bool           `json:"is_add,omitempty"`
+}
+
+// InputStatus 是对端的输入或语音录制状态通知。
+type InputStatus struct {
+	Base
+	UserID     ID     `json:"user_id"`
+	GroupID    ID     `json:"group_id,omitempty"`
+	EventType  int    `json:"event_type"`
+	StatusText string `json:"status_text"`
 }
 
 // Poke 表示戳一戳(notify/poke),字段取群聊与好友私聊并集:
@@ -321,6 +371,10 @@ func parseNotice(data []byte, base Base, env envelope) Event {
 		return parseTyped(data, base, &GroupUpload{}, "群文件上传")
 	case env.NoticeType == "essence":
 		return parseTyped(data, base, &Essence{}, "精华消息")
+	case env.NoticeType == "group_msg_emoji_like":
+		return parseTyped(data, base, &GroupMessageReaction{}, "消息表情回应")
+	case env.NoticeType == "notify" && env.SubType == "input_status":
+		return parseTyped(data, base, &InputStatus{}, "输入状态")
 	case env.NoticeType == "notify" && env.SubType == "poke":
 		return parseTyped(data, base, &Poke{}, "戳一戳")
 	default:

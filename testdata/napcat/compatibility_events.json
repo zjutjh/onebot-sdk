@@ -1,0 +1,190 @@
+[
+  {
+    "time": 1700000000,
+    "self_id": 10000,
+    "post_type": "message_sent",
+    "message_type": "private",
+    "sub_type": "group",
+    "message_id": 42,
+    "message_seq": 12,
+    "real_id": 42,
+    "message": [],
+    "raw_message": "",
+    "font": 0,
+    "sender": {
+      "user_id": 10000,
+      "nickname": "样本",
+      "card": "名片",
+      "area": "地区",
+      "level": "7",
+      "title": "头衔"
+    },
+    "user_id": 10000,
+    "target_id": 20001,
+    "message_format": "array",
+    "group_id": 30001,
+    "temp_source": 0,
+    "real_seq": "12",
+    "message_sent_type": "self"
+  },
+  {
+    "time": 1700000000,
+    "self_id": 10000,
+    "post_type": "message_sent",
+    "message_type": "group",
+    "sub_type": "normal",
+    "message_id": 43,
+    "message_seq": 13,
+    "real_id": 43,
+    "user_id": 10000,
+    "group_id": 30001,
+    "group_name": "样本群",
+    "message_format": "array",
+    "sender": {
+      "user_id": 10000,
+      "nickname": "样本",
+      "card": "名片",
+      "area": "地区",
+      "level": "7",
+      "title": "头衔",
+      "role": "member"
+    },
+    "message": [
+      {
+        "type": "image",
+        "data": {
+          "file": "face.gif",
+          "url": "https://example.com/face.gif",
+          "emoji_id": "abcd",
+          "emoji_package_id": 3,
+          "key": "fixture",
+          "file_size": "123"
+        }
+      },
+      {
+        "type": "file",
+        "data": {
+          "file": "document.txt",
+          "file_id": "opaque",
+          "file_size": "123",
+          "url": "https://example.com/file"
+        }
+      },
+      {
+        "type": "record",
+        "data": {
+          "file": "voice",
+          "url": "https://example.com/voice",
+          "path": "voice.silk",
+          "file_size": "45"
+        }
+      },
+      {
+        "type": "video",
+        "data": {
+          "file": "video",
+          "url": "https://example.com/video",
+          "file_size": "67"
+        }
+      },
+      {
+        "type": "face",
+        "data": {
+          "id": "178",
+          "resultId": "2",
+          "chainCount": 3
+        }
+      }
+    ],
+    "target_id": 30001,
+    "real_seq": "13",
+    "message_sent_type": "self"
+  },
+  {
+    "time": 1700000000,
+    "self_id": 10000,
+    "post_type": "notice",
+    "notice_type": "group_msg_emoji_like",
+    "group_id": 30001,
+    "user_id": 20001,
+    "message_id": 43,
+    "likes": [
+      {
+        "emoji_id": "76",
+        "count": 1
+      }
+    ],
+    "is_add": true
+  },
+  {
+    "time": 1700000000,
+    "self_id": 10000,
+    "post_type": "notice",
+    "notice_type": "group_msg_emoji_like",
+    "group_id": 30001,
+    "user_id": 20001,
+    "message_id": 43,
+    "likes": [
+      {
+        "emoji_id": "76",
+        "count": 1
+      }
+    ],
+    "is_add": false
+  },
+  {
+    "time": 1700000000,
+    "self_id": 10000,
+    "post_type": "notice",
+    "notice_type": "notify",
+    "sub_type": "input_status",
+    "user_id": 20001,
+    "event_type": 1,
+    "status_text": "输入中",
+    "group_id": 0
+  },
+  {
+    "time": 1700000000,
+    "self_id": 10000,
+    "post_type": "notice",
+    "notice_type": "group_increase",
+    "sub_type": "invite",
+    "group_id": 30001,
+    "user_id": 20002,
+    "operator_id": 20001
+  },
+  {
+    "time": 1700000000,
+    "self_id": 10000,
+    "post_type": "notice",
+    "notice_type": "essence",
+    "sub_type": "add",
+    "group_id": 30001,
+    "user_id": 20001,
+    "sender_id": 20001,
+    "operator_id": 10000,
+    "message_id": 43
+  },
+  {
+    "time": 1700000001,
+    "self_id": 10000,
+    "post_type": "message_sent",
+    "message_type": "private",
+    "sub_type": "friend",
+    "message_id": 44,
+    "user_id": 10000,
+    "target_id": 20001,
+    "sender": {
+      "user_id": 10000,
+      "nickname": "样本"
+    },
+    "message": [
+      {
+        "type": "text",
+        "data": {
+          "text": "自发私聊"
+        }
+      }
+    ]
+  }
+]

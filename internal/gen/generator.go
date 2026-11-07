@@ -242,6 +242,12 @@ func addModel(models *orderedmap.Map[string, *highbase.SchemaProxy], name string
 }
 
 func generateModels(schemas *orderedmap.Map[string, *highbase.SchemaProxy], version string) ([]byte, map[string]string, error) {
+	seen := make(map[*highbase.Schema]bool)
+	for _, schema := range schemas.FromOldest() {
+		if err := normalizeIDFields(schema, seen); err != nil {
+			return nil, nil, err
+		}
+	}
 	generator := gogen.NewGenerator(
 		gogen.WithPackageName("api"),
 		gogen.WithGeneratedComment(true),
@@ -249,6 +255,7 @@ func generateModels(schemas *orderedmap.Map[string, *highbase.SchemaProxy], vers
 		gogen.WithNestedTypeNameDelimiter(""),
 		gogen.WithTypeNameResolver(toExportedName),
 		gogen.WithEnumConstants(true),
+		gogen.WithFormatMapping("onebot-id", "message.ID", "github.com/zjutjh/onebot-sdk/message"),
 	)
 	file, err := generator.RenderSchemas(schemas)
 	if err != nil {
@@ -275,6 +282,82 @@ func generateModels(schemas *orderedmap.Map[string, *highbase.SchemaProxy], vers
 	return source, types, nil
 }
 
+// normalizeIDFields 只为非 nullable 数值 ID 指定 Go 映射，避免丢失 null 或生成无用 Union。
+func normalizeIDFields(proxy *highbase.SchemaProxy, seen map[*highbase.Schema]bool) error {
+	if proxy == nil {
+		return nil
+	}
+	schema, err := proxy.BuildSchema()
+	if err != nil {
+		return err
+	}
+	if schema == nil || seen[schema] {
+		return nil
+	}
+	seen[schema] = true
+	if schema.Properties != nil {
+		for name, child := range schema.Properties.FromOldest() {
+			if idFieldJSONNames[name] {
+				value, err := child.BuildSchema()
+				if err != nil {
+					return err
+				}
+				if isNumericIDSchema(value) {
+					schema.Properties.Set(name, highbase.CreateSchemaProxy(&highbase.Schema{
+						Type: []string{"string"}, Format: "onebot-id", Description: value.Description,
+					}))
+					continue
+				}
+			}
+			if err := normalizeIDFields(child, seen); err != nil {
+				return err
+			}
+		}
+	}
+	for _, group := range [][]*highbase.SchemaProxy{schema.AllOf, schema.AnyOf, schema.OneOf} {
+		for _, child := range group {
+			if err := normalizeIDFields(child, seen); err != nil {
+				return err
+			}
+		}
+	}
+	if schema.Items != nil && schema.Items.IsA() {
+		if err := normalizeIDFields(schema.Items.A, seen); err != nil {
+			return err
+		}
+	}
+	if schema.AdditionalProperties != nil && schema.AdditionalProperties.IsA() {
+		return normalizeIDFields(schema.AdditionalProperties.A, seen)
+	}
+	return nil
+}
+
+func isNumericIDSchema(schema *highbase.Schema) bool {
+	if schema == nil || (schema.Nullable != nil && *schema.Nullable) {
+		return false
+	}
+	if len(schema.Type) == 1 && len(schema.AnyOf) == 0 && len(schema.OneOf) == 0 {
+		return schema.Type[0] == "string" || schema.Type[0] == "number" || schema.Type[0] == "integer"
+	}
+	branches := append(append([]*highbase.SchemaProxy{}, schema.AnyOf...), schema.OneOf...)
+	var number, text bool
+	for _, branch := range branches {
+		value, err := branch.BuildSchema()
+		if err != nil || value == nil || len(value.Type) != 1 || (value.Nullable != nil && *value.Nullable) {
+			return false
+		}
+		switch value.Type[0] {
+		case "number", "integer":
+			number = true
+		case "string":
+			text = true
+		default:
+			return false
+		}
+	}
+	return number && text
+}
+
 // idFieldJSONNames 是按 OneBot 约定统一改写为 message.ID 的数值 ID 字段名;
 // message.ID 双形态解码兼容后端上报的字符串与数字,编码统一为数字。
 var idFieldJSONNames = map[string]bool{
@@ -287,9 +370,8 @@ var idFieldJSONNames = map[string]bool{
 	"target_id":   true,
 }
 
-// postprocessTypes 对生成模型做两步后处理:
-// 把 JSON 字段名命中 idFieldJSONNames 的 string/float64 字段改写为 message.ID,
-// 再把 encoding/json 重定向到内部 jsonx。message import 以文本方式插入,
+// postprocessTypes 改写数值 ID 和已核实的消息体类型，再将 JSON 重定向到 jsonx。
+// message import 以文本方式插入,
 // 避免 AST 位置为空的节点在重排版时吞并相邻文档注释。
 func postprocessTypes(source []byte) ([]byte, error) {
 	fset := token.NewFileSet()
@@ -298,6 +380,25 @@ func postprocessTypes(source []byte) ([]byte, error) {
 		return nil, fmt.Errorf("解析生成模型失败: %w", err)
 	}
 	changed := rewriteIDFields(file)
+	// NapCat 4.18.42 的 GetMsg.ts 使用 Type.Any，实际返回数组或字符串，导出规范却写成 object。
+	// 依据：NapCatQQ@9335843 packages/napcat-onebot/action/msg/GetMsg.ts、api/msg.ts。
+	ast.Inspect(file, func(n ast.Node) bool {
+		spec, ok := n.(*ast.TypeSpec)
+		if !ok || spec.Name.Name != "GetMsgResponse" {
+			return true
+		}
+		st, ok := spec.Type.(*ast.StructType)
+		if !ok {
+			return false
+		}
+		for _, field := range st.Fields.List {
+			if jsonFieldName(field.Tag) == "message" {
+				field.Type = &ast.SelectorExpr{X: ast.NewIdent("message"), Sel: ast.NewIdent("Chain")}
+				changed = true
+			}
+		}
+		return false
+	})
 	for _, spec := range file.Imports {
 		path, err := strconv.Unquote(spec.Path.Value)
 		if err != nil {
@@ -315,22 +416,13 @@ func postprocessTypes(source []byte) ([]byte, error) {
 	if !changed {
 		return out.Bytes(), nil
 	}
-	const jsonImport = `import json "github.com/zjutjh/onebot-sdk/internal/jsonx"`
-	imports := `import (
-	json "github.com/zjutjh/onebot-sdk/internal/jsonx"
-
-	"github.com/zjutjh/onebot-sdk/message"
-)`
-	if bytes.Contains(out.Bytes(), []byte(jsonImport)) {
-		return bytes.Replace(out.Bytes(), []byte(jsonImport), []byte(imports), 1), nil
+	if bytes.Contains(out.Bytes(), []byte(`"github.com/zjutjh/onebot-sdk/message"`)) {
+		return out.Bytes(), nil
 	}
-	return append([]byte("package api\n\n"+imports+"\n"), out.Bytes()...), nil
+	return bytes.Replace(out.Bytes(), []byte("package api\n"), []byte("package api\n\nimport \"github.com/zjutjh/onebot-sdk/message\"\n"), 1), nil
 }
 
-// rewriteIDFields 把生成模型中命中 idFieldJSONNames 的字段类型统一替换为 message.ID,
-// 返回是否有字段被改写。
-// 兼容 string、*string、float64、*float64 四种原始形态,指针统一改为值类型;
-// oneOf 生成的 Union 原样透传字段不在改写范围。
+// rewriteIDFields 将模型生成器为可选 message.ID 加上的指针还原为值类型。
 func rewriteIDFields(file *ast.File) bool {
 	changed := false
 	ast.Inspect(file, func(n ast.Node) bool {
@@ -340,10 +432,19 @@ func rewriteIDFields(file *ast.File) bool {
 		}
 		for _, field := range st.Fields.List {
 			name := jsonFieldName(field.Tag)
-			if !idFieldJSONNames[name] || !isRewritableIDType(field.Type) {
+			star, ok := field.Type.(*ast.StarExpr)
+			if !idFieldJSONNames[name] || !ok {
 				continue
 			}
-			field.Type = &ast.SelectorExpr{X: ast.NewIdent("message"), Sel: ast.NewIdent("ID")}
+			selector, ok := star.X.(*ast.SelectorExpr)
+			if !ok || selector.Sel.Name != "ID" {
+				continue
+			}
+			pkg, ok := selector.X.(*ast.Ident)
+			if !ok || pkg.Name != "message" {
+				continue
+			}
+			field.Type = selector
 			changed = true
 		}
 		return true
@@ -362,20 +463,6 @@ func jsonFieldName(tag *ast.BasicLit) string {
 	}
 	value, _, _ := strings.Cut(reflect.StructTag(text).Get("json"), ",")
 	return value
-}
-
-// isRewritableIDType 判断字段类型是否为 string/float64 及其指针形态。
-func isRewritableIDType(expr ast.Expr) bool {
-	ident, ok := expr.(*ast.Ident)
-	if ok {
-		return ident.Name == "string" || ident.Name == "float64"
-	}
-	star, ok := expr.(*ast.StarExpr)
-	if !ok {
-		return false
-	}
-	ident, ok = star.X.(*ast.Ident)
-	return ok && (ident.Name == "string" || ident.Name == "float64")
 }
 
 func generateActions(actions []actionSpec, version string) []byte {
