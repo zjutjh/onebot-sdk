@@ -206,6 +206,19 @@ keys, err := client.GetRKeys(ctx)
 
 `GetMessageReactions` 统一返回形态，但 SnowLuma 依赖已观测的表情种类，不保证完整历史快照。NapCat 在线设备当前可能仅返回空数组；SnowLuma 最近会话接口为恒空占位，不能据此推断没有会话或未读消息。`MarkMessageRead` 不代表所有服务器会话已读。RKey 属于临时下载凭据，SDK 不缓存或记录密钥。
 
+## 完整 QQ 空间动态
+
+`API()` 另提供手写的完整动态方法，不改动 NapCat 规范或生成产物：
+
+- `GetQzoneHomeFeeds` 读取自己或指定账号的完整主页，使用 `GetQzoneHomeFeedsRequest` 中的 `TargetUin` 与 `Cursor`
+- `GetQzoneFeedDetail` 使用 `GetQzoneFeedDetailRequest.Tid` 读取完整说说；SnowLuma 要求真实的 24 位十六进制编号
+- `GetQzoneFeedComments` / `GetQzoneFeedReplies` 使用完整动态、评论对象和各自的游标继续读取
+- `SetQzoneFeedLike` / `CommentQzoneFeed` / `ReplyQzoneFeed` 使用完整原始对象执行互动
+
+这些方法返回 `QzoneObject`，保留所有上游字段，数字使用 `json.Number` 避免不透明编号丢失精度。评论、回复和互动方法复用对应的 `GetQzonePublic*Request` / `SetQzonePublicLikeRequest` / `CommentQzonePublicFeedRequest` / `ReplyQzonePublicFeedRequest` 参数类型，调用方应保留完整对象，不自行用 tid 重建。
+
+主页和完整说说详情是 SnowLuma 扩展，未提供这些 action 的后端会返回真实错误。好友聚合流仍通过 `GetQzoneFeeds` 取得索引，不能把个人主页当成好友聚合流；完整详情及评论续读没有降级到旧的简化详情。以上基于接口源码和离线回放，未作真实账号联调。
+
 ## 原始 action 兜底
 
 当后端新增接口但 SDK 还未生成强类型方法时，可以直接调用原始 action：
